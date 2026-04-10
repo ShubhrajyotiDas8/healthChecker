@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AI Health Predictor</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<h1>🧠 AI Health Symptom Checker</h1>
+
+<form method="POST" action="/predict">
+    <div class="symptoms-box">
+        {% for symptom in symptoms %}
+            <label>
+                <input type="checkbox" name="symptoms" value="{{ symptom }}">
+                {{ symptom }}
+            </label>
+        {% endfor %}
+    </div>
+
+    <button type="submit">Analyze Symptoms</button>
+</form>
+
+{% if prediction %}
+<div class="result-card">
+    <h2>Predicted Disease: {{ prediction }}</h2>
+    <p>Confidence: {{ prob }}%</p>
+
+    <div class="confidence-bar">
+        <div class="confidence-fill" style="width: {{ prob }}%"></div>
+    </div>
+
+    <h3>Top 3 Possible Diseases:</h3>
+
+    {% for disease, probability in top3 %}
+        <div class="bar">
+            <p>{{ disease }} - {{ (probability*100)|round(2) }}%</p>
+            <div class="bar-bg">
+                <div class="bar-fill" style="width: {{ (probability*100)|round(2) }}%"></div>
+            </div>
+        </div>
+    {% endfor %}
+
+    <!-- Chart Canvas -->
+    <canvas id="diseaseChart" width="400" height="200"></canvas>
+
+    <br><br>
+    <a href="/download"><button>Download Report</button></a>
+</div>
+
+<!-- 🔥 FIXED SCRIPT -->
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+
+    const ctx = document.getElementById("diseaseChart");
+
+    if (ctx) {
+
+        const labels = {{ top3 | map(attribute=0) | list | tojson }};
+        const data = {{ top3 | map(attribute=1) | map('float') | list | tojson }};
+
+        const percentageData = data.map(x => (x * 100).toFixed(2));
+
+        new Chart(ctx, {
+            type: "bar",
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: "Probability (%)",
+                    data: percentageData
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100
+                    }
+                }
+            }
+        });
+
+    }
+
+});
+</script>
+
+{% endif %}
+
+</body>
+</html>
